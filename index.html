@@ -1,0 +1,2479 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="居家與保養庫存">
+<meta name="mobile-web-app-capable" content="yes">
+<title>居家與保養庫存管理</title>
+
+<!-- 內嵌 SVG Favicon（完全離線，無外部依賴） -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%23376b50'/%3E%3Cpath d='M30 48h60v42a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8V48z' fill='%23f5f6f2'/%3E%3Cpath d='M24 36a6 6 0 0 1 6-6h60a6 6 0 0 1 6 6v8H24v-8z' fill='%23e8f1e9'/%3E%3Crect x='46' y='62' width='28' height='7' rx='3.5' fill='%23376b50'/%3E%3C/svg%3E">
+<link id="appleTouchIcon" rel="apple-touch-icon" href="">
+<link id="pwaManifest" rel="manifest" href="">
+
+<style>
+  /* =========================================================
+     1. 設計系統與色彩變數（簡約灰綠風格）
+     ========================================================= */
+  :root {
+    --bg: #f5f6f2;
+    --card: #ffffff;
+    --ink: #202923;
+    --muted: #758078;
+    --line: #e6eae4;
+    --green: #376b50;
+    --green-hover: #2c5741;
+    --green2: #e8f1e9;
+    --amber: #a76b19;
+    --amberbg: #fff3df;
+    --red: #b3443d;
+    --redbg: #fae9e7;
+    --opened-ink: #245c73;
+    --opened-bg: #e6f2f7;
+    --neutralbg: #eff2ee;
+    --shadow: 0 4px 18px rgba(30, 50, 35, .06);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+
+  body {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+
+  /* =========================================================
+     2. 頁首與主要版面
+     ========================================================= */
+  header {
+    padding: calc(18px + env(safe-area-inset-top)) 18px 12px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 23px;
+    margin: 0 0 4px;
+    letter-spacing: .2px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 14px;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+  .hidden { display: none !important; }
+
+  /* =========================================================
+     3. 總覽統計卡片與區塊標題
+     ========================================================= */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 10px 0 18px;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat b {
+    display: block;
+    font-size: 25px;
+    margin-bottom: 3px;
+    color: var(--ink);
+  }
+
+  .stat.stat-danger b { color: var(--red); }
+  .stat.stat-warn b { color: var(--amber); }
+
+  .stat span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .sectionhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 18px 2px 10px;
+  }
+
+  .sectionhead h2 {
+    font-size: 17px;
+    margin: 0;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  /* =========================================================
+     4. 卡片、商品分組與批次明細
+     ========================================================= */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 11px;
+    box-shadow: var(--shadow);
+  }
+
+  .card.clickable {
+    cursor: pointer;
+    transition: transform .12s ease, border-color .15s ease;
+  }
+
+  .card.clickable:active {
+    transform: scale(0.99);
+    border-color: #c5d4c8;
+  }
+
+  .card.highlight {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px var(--green2), var(--shadow);
+    transition: box-shadow .3s ease, border-color .3s ease;
+  }
+
+  .card.reordering {
+    border-color: #bfd6c5;
+  }
+
+  /* 調整順序模式：商品卡片頂部操作列 */
+  .reorder-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px dashed #d6e2d9;
+  }
+
+  .reorder-pos {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green);
+    background: var(--green2);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .reorder-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .reorder-btn {
+    border: 1px solid #cce0d2;
+    background: #f5faf6;
+    color: var(--green);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .reorder-btn:hover:not(:disabled) {
+    background: var(--green2);
+  }
+
+  .reorder-btn:disabled {
+    opacity: .38;
+    cursor: not-allowed;
+    background: #f4f6f4;
+    border-color: var(--line);
+    color: var(--muted);
+    transform: none;
+  }
+
+  .itemtop {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .itemname {
+    font-weight: 700;
+    font-size: 16px;
+    word-break: break-word;
+  }
+
+  .meta {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 3px;
+    word-break: break-word;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 4px 9px;
+    background: var(--green2);
+    color: var(--green);
+    white-space: nowrap;
+  }
+
+  .pill.warn { background: var(--amberbg); color: var(--amber); }
+  .pill.danger { background: var(--redbg); color: var(--red); }
+  .pill.opened { background: var(--opened-bg); color: var(--opened-ink); }
+  .pill.unopened { background: var(--neutralbg); color: #5b665f; }
+  .pill.neutral { background: var(--neutralbg); color: var(--muted); }
+
+  .batch {
+    border-top: 1px solid var(--line);
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .batchrow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .batchinfo {
+    font-size: 13px;
+    line-height: 1.65;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .batchnote {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f7f9f6;
+    border-radius: 9px;
+    padding: 6px 9px;
+    margin-top: 6px;
+    word-break: break-word;
+  }
+
+  /* 數量調整器 */
+  .qtyctrl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    background: #f7f9f6;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+  }
+
+  .qtyctrl button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    border-radius: 9px;
+    font-size: 18px;
+    line-height: 1;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qtyctrl button:active { background: var(--green2); }
+
+  .qty {
+    min-width: 28px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  /* =========================================================
+     5. 按鈕、搜尋列、篩選膠囊與排序工具列
+     ========================================================= */
+  button {
+    font: inherit;
+    cursor: pointer;
+    transition: background-color .15s ease, transform .1s ease, border-color .15s ease;
+  }
+
+  button:active:not(:disabled) { transform: scale(0.98); }
+
+  .primary {
+    border: 0;
+    background: var(--green);
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 13px;
+    font-weight: 600;
+  }
+
+  .primary:hover { background: var(--green-hover); }
+
+  .secondary {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    padding: 9px 12px;
+    border-radius: 11px;
+    font-weight: 500;
+  }
+
+  .secondary:hover:not(:disabled) { background: #f8faf7; }
+
+  .softbtn {
+    border: 1px solid #cce0d2;
+    background: var(--green2);
+    color: var(--green);
+    padding: 8px 10px;
+    border-radius: 11px;
+    font-weight: 600;
+  }
+
+  .dangerbtn {
+    border: 1px solid #f0ccc9;
+    background: var(--redbg);
+    color: var(--red);
+    padding: 10px 14px;
+    border-radius: 11px;
+    font-weight: 600;
+  }
+
+  .smallbtn {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+
+  .toggle-btn {
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+    background: var(--card);
+    border: 1px solid #d5e2d8;
+    border-radius: 12px;
+  }
+
+  .search, select, input, textarea {
+    width: 100%;
+    border: 1px solid #dfe5de;
+    border-radius: 11px;
+    padding: 11px 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px; /* 防止 iOS 輸入時自動縮放 */
+    outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: #7da58a;
+    box-shadow: 0 0 0 3px #e6f0e7;
+  }
+
+  .filters {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 10px 0 6px;
+    scrollbar-width: none;
+  }
+
+  .filters::-webkit-scrollbar { display: none; }
+
+  .subfilters {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0 8px;
+    scrollbar-width: none;
+  }
+
+  .subfilters::-webkit-scrollbar { display: none; }
+
+  .filter {
+    white-space: nowrap;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .filter.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+
+  .subfilter {
+    white-space: nowrap;
+    border: 1px solid var(--line);
+    background: #f9faf8;
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .subfilter.active {
+    background: var(--green2);
+    border-color: #bfd6c5;
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  /* 庫存頁排序工具列 */
+  .sort-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 12px;
+    padding: 8px 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .sort-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sort-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .sort-select {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #fafbf9;
+    height: 36px;
+  }
+
+  .sort-mode-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #cce0d2;
+    background: var(--green2);
+    color: var(--green);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sort-mode-btn.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+
+  .itemactions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .itemactions button {
+    flex: 1;
+    min-width: 82px;
+  }
+
+  /* =========================================================
+     6. 表單、日期快捷列與設定頁（含 375px 手機優化分類管理）
+     ========================================================= */
+  .formgrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+  }
+
+  .field { margin-bottom: 2px; }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 0 0 6px 2px;
+  }
+
+  .full { grid-column: 1 / -1; }
+
+  .date-input-row {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .date-input-row input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .date-input-row button {
+    white-space: nowrap;
+    padding: 0 11px;
+  }
+
+  .formactions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .formactions button { flex: 1; }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 34px 14px;
+    background: #fff;
+    border: 1px dashed #d8dfd7;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  /* 分類管理列：針對 375px 手機寬度優化，避免長分類名稱擠壓 */
+  .category-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .category-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+
+  .category-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .category-name {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  .category-count {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--neutralbg);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .category-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .category-sort-group,
+  .category-action-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cat-move-btn {
+    min-width: 44px;
+    height: 34px;
+    border: 1px solid #cce0d2;
+    background: #f5faf6;
+    color: var(--green);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+  }
+
+  .cat-move-btn:hover:not(:disabled) {
+    background: var(--green2);
+  }
+
+  .cat-move-btn:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+    background: #f4f6f4;
+    border-color: var(--line);
+    color: var(--muted);
+    transform: none;
+  }
+
+  .cat-edit-btn {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+
+  .inlineform { display: flex; gap: 8px; margin-top: 12px; }
+  .inlineform input { flex: 1; min-width: 0; }
+  .inlineform button { white-space: nowrap; }
+
+  /* 開封拆批單選卡片 */
+  .radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: #fafbf9;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .radio-option input[type="radio"] {
+    width: auto;
+    margin-top: 3px;
+    accent-color: var(--green);
+  }
+
+  .radio-option strong {
+    display: block;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  .radio-option span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* =========================================================
+     7. 底部固定三頁籤導覽列
+     ========================================================= */
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255, 255, 255, .96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: center;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    z-index: 20;
+  }
+
+  .navinner {
+    width: min(760px, 100%);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .navbtn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 4px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .navbtn strong {
+    display: block;
+    font-size: 18px;
+    margin-bottom: 2px;
+    line-height: 1.1;
+  }
+
+  .navbtn.active {
+    color: var(--green);
+    background: var(--green2);
+    font-weight: 700;
+  }
+
+  /* =========================================================
+     8. 自訂 Modal 彈窗與底部 Toast 通知
+     ========================================================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 34, 28, .52);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 60;
+  }
+
+  .modal-box {
+    background: #fff;
+    width: 100%;
+    max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .18);
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 8px;
+  }
+
+  .modal-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 14px;
+    line-height: 1.6;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .modal-actions button { flex: 1; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(32, 41, 35, .94);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .22s ease, transform .22s ease;
+    z-index: 70;
+    max-width: 90vw;
+    text-align: center;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .16);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (min-width: 600px) {
+    .stats { grid-template-columns: repeat(4, 1fr); }
+    .category-row {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .category-header {
+      flex: 1;
+      min-width: 0;
+      justify-content: flex-start;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏠 居家與保養庫存管理</h1>
+  <div class="sub">家庭日用品・個人保養彩妝・庫存與效期管理</div>
+</header>
+
+<main>
+  <!-- ==================== 1. 總覽頁 ==================== -->
+  <section id="home" class="page active">
+    <div class="stats">
+      <div class="stat"><b id="statKinds">0</b><span>管理品項</span></div>
+      <div class="stat"><b id="statQty">0</b><span>存貨總數</span></div>
+      <div class="stat stat-danger"><b id="statSoon">0</b><span>90天內到期批次</span></div>
+      <div class="stat stat-warn"><b id="statLow">0</b><span>低庫存品項</span></div>
+    </div>
+
+    <div class="sectionhead">
+      <h2>需要留意</h2>
+      <span class="muted">依有效期限由近到遠</span>
+    </div>
+    <div id="alerts"></div>
+
+    <div class="sectionhead">
+      <h2>最近更新的存貨</h2>
+      <button type="button" class="secondary smallbtn" id="btnGoInventory">查看全部庫存</button>
+    </div>
+    <div id="recent"></div>
+  </section>
+
+  <!-- ==================== 2. 庫存頁 ==================== -->
+  <section id="inventory" class="page">
+    <div class="sectionhead">
+      <h2>庫存清單</h2>
+      <button type="button" class="primary" id="btnAddStock">＋ 新增存貨</button>
+    </div>
+    <input id="search" class="search" type="search" placeholder="搜尋品名、品牌、規格、存放位置或備註">
+    <div class="filters" id="categoryFilters"></div>
+    <div class="subfilters" id="statusFilters"></div>
+
+    <!-- 新增：庫存頁排序工具列 -->
+    <div class="sort-toolbar">
+      <div class="sort-select-wrap">
+        <label class="sort-label" for="sortSelect">排序</label>
+        <select id="sortSelect" class="sort-select" aria-label="庫存排序方式">
+          <option value="custom">自訂順序</option>
+          <option value="expiryAsc">效期：由近到遠</option>
+          <option value="expiryDesc">效期：由遠到近</option>
+          <option value="updatedDesc">最近更新優先</option>
+          <option value="qtyAsc">庫存數量：由少到多</option>
+          <option value="qtyDesc">庫存數量：由多到少</option>
+          <option value="nameAsc">品名排序</option>
+        </select>
+      </div>
+      <button type="button" class="sort-mode-btn" id="btnToggleReorder">↕ 調整順序</button>
+    </div>
+
+    <div id="inventoryList"></div>
+  </section>
+
+  <!-- ==================== 3. 新增／編輯表單頁 ==================== -->
+  <section id="formpage" class="page">
+    <div class="sectionhead">
+      <h2 id="formTitle">新增存貨批次</h2>
+      <button type="button" class="secondary smallbtn" id="btnCancelTop">取消</button>
+    </div>
+
+    <form id="stockForm" class="card">
+      <input type="hidden" id="editId">
+      <div class="formgrid">
+        <div class="field">
+          <label for="category">分類 *</label>
+          <select id="category" required></select>
+        </div>
+        <div class="field">
+          <label for="name">商品名稱 *</label>
+          <input id="name" required placeholder="例如：激光晶露補充瓶、洗髮精">
+        </div>
+        <div class="field">
+          <label for="brand">品牌</label>
+          <input id="brand" placeholder="例如：卡詩、怡麗絲爾">
+        </div>
+        <div class="field">
+          <label for="spec">規格／容量</label>
+          <input id="spec" placeholder="例如：75ml、滋潤型、玫瑰">
+        </div>
+        <div class="field">
+          <label for="qtyInput">數量 *</label>
+          <input id="qtyInput" type="number" min="0" step="1" value="1" required>
+        </div>
+
+        <div class="field">
+          <label for="status">使用狀態</label>
+          <select id="status">
+            <option value="unopened">未開封</option>
+            <option value="opened">使用中</option>
+          </select>
+        </div>
+        <div class="field hidden" id="openedDateField">
+          <label for="openedDate">開封日期（選填）</label>
+          <div class="date-input-row">
+            <input id="openedDate" type="date">
+            <button type="button" class="secondary smallbtn" id="btnFillOpenedToday">填今天</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="purchaseDate">購買日期</label>
+          <input id="purchaseDate" type="date">
+        </div>
+        <div class="field">
+          <label for="expiry">有效期限</label>
+          <input id="expiry" type="date">
+        </div>
+        <div class="field">
+          <label for="location">存放位置</label>
+          <input id="location" placeholder="例如：櫃子、浴室、化妝台">
+        </div>
+        <div class="field">
+          <label for="minQty">最低庫存量</label>
+          <input id="minQty" type="number" min="0" step="1" value="0">
+        </div>
+        <div class="field full">
+          <label for="note">備註</label>
+          <textarea id="note" rows="2" placeholder="選填：色號、價格、拆組備註等"></textarea>
+        </div>
+      </div>
+
+      <div class="formactions">
+        <button type="button" class="secondary" id="btnCancelBottom">取消</button>
+        <button type="submit" class="primary">儲存存貨</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ==================== 4. 設定頁 ==================== -->
+  <section id="settings" class="page">
+    <div class="sectionhead"><h2>資料管理</h2></div>
+
+    <div class="card">
+      <b>備份與還原</b>
+      <p class="muted">可匯出本系統標準 JSON 備份檔（含分類與排序設定），也相容匯入舊版標準備份檔。</p>
+      <div class="formactions">
+        <button type="button" class="primary" id="btnExport">匯出備份</button>
+        <button type="button" class="secondary" id="btnImportTrigger">匯入備份</button>
+      </div>
+      <input id="importFile" class="hidden" type="file" accept=".json,application/json">
+    </div>
+
+    <div class="card">
+      <b>分類管理</b>
+      <p class="muted">可使用 ↑ ↓ 調整分類順序，會即時同步到庫存篩選列與新增表單下拉選單。</p>
+      <div id="categoryManager"></div>
+      <div class="inlineform">
+        <input id="newCategory" maxlength="30" placeholder="輸入新分類名稱">
+        <button type="button" class="primary" id="btnAddCategory">新增分類</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>本機資料重設</b>
+      <p class="muted" style="line-height:1.65">
+        所有資料皆儲存在這台裝置的瀏覽器本機空間（LocalStorage），未內建任何個人清單，上傳至公開空間也安全無虞。換裝置時請使用上方的「匯入備份」還原資料。
+      </p>
+      <div class="formactions">
+        <button type="button" class="dangerbtn smallbtn" id="btnClearAll">清空所有資料</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 底部三頁籤導覽列 -->
+<nav>
+  <div class="navinner">
+    <button type="button" class="navbtn active" data-page="home"><strong>⌂</strong>總覽</button>
+    <button type="button" class="navbtn" data-page="inventory"><strong>▤</strong>庫存</button>
+    <button type="button" class="navbtn" data-page="settings"><strong>⚙</strong>設定</button>
+  </div>
+</nav>
+
+<!-- 自訂通用 Modal 容器 -->
+<div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3 class="modal-title" id="modalTitle"></h3>
+    <p class="modal-desc" id="modalDesc"></p>
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<!-- 底部 Toast 輕提示 -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================
+     1. 常數、本機儲存鍵值與預設分類（無內建個人存貨）
+     ========================================================= */
+  const APP_SIGNATURE = 'home-beauty-inventory-v6';
+  const STORAGE_KEY = 'dailyInventoryAppDataV6_sortTest2';
+  const ALERT_COLLAPSE_LIMIT = 6;
+  const VALID_SORT_MODES = ['custom', 'expiryAsc', 'expiryDesc', 'updatedDesc', 'qtyAsc', 'qtyDesc', 'nameAsc'];
+
+  // 8 大預設分類
+  const DEFAULT_CATEGORIES = [
+    '紙類用品',
+    '沐浴清潔',
+    '口腔清潔',
+    '臉部清潔',
+    '臉部保養',
+    '彩妝用品',
+    '防曬／身體',
+    '其他生活用品'
+  ];
+
+  const STATUS_FILTERS = [
+    { key: 'all', label: '全部狀態' },
+    { key: 'opened', label: '使用中' },
+    { key: 'unopened', label: '未開封' },
+    { key: 'expiring', label: '即期或過期' }
+  ];
+
+  // 應用程式狀態
+  let items = [];
+  let categories = [];
+  let sortMode = 'custom';
+  let groupOrder = [];
+  let isReorderMode = false;
+  let activeCategory = '全部';
+  let activeStatus = 'all';
+  let showAllAlerts = false;
+  let renderedGroupsCache = [];
+
+  const $ = id => document.getElementById(id);
+
+  /* =========================================================
+     2. PWA 圖示與動態 Manifest（支援離線與 GitHub Pages）
+     ========================================================= */
+  function initPWA() {
+    try {
+      const svgMarkup =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">' +
+          '<rect width="180" height="180" rx="40" fill="#376b50"/>' +
+          '<rect x="38" y="44" width="104" height="22" rx="9" fill="#e8f1e9"/>' +
+          '<rect x="46" y="72" width="88" height="66" rx="14" fill="#f5f6f2"/>' +
+          '<rect x="72" y="92" width="36" height="10" rx="5" fill="#376b50"/>' +
+        '</svg>';
+      const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+
+      const appleIcon = $('appleTouchIcon');
+      if (appleIcon) appleIcon.href = svgDataUrl;
+
+      const manifestObj = {
+        name: '居家與保養庫存管理',
+        short_name: '居家庫存',
+        description: '家庭日用品與個人保養彩妝批次、效期與排序管理',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#f5f6f2',
+        theme_color: '#f5f6f2',
+        icons: [
+          { src: svgDataUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestEl = $('pwaManifest');
+      if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+    } catch (err) {
+      // 本機 file:// 模式下若不支援 manifest blob 則安全忽略
+    }
+  }
+
+  /* =========================================================
+     3. 資料結構正規化與本機儲存（LocalStorage）
+     ========================================================= */
+  function createId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'b-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+  }
+
+  function makeGroupKey(batch) {
+    return [
+      String(batch.category || '').trim().toLowerCase(),
+      String(batch.name || '').trim().toLowerCase(),
+      String(batch.brand || '').trim().toLowerCase(),
+      String(batch.spec || '').trim().toLowerCase()
+    ].join('|');
+  }
+
+  function normalizeBatch(raw) {
+    const qtyNum = Number(raw?.qty);
+    const minNum = Number(raw?.minQty);
+    const status = raw?.status === 'opened' ? 'opened' : 'unopened';
+    return {
+      id: raw?.id ? String(raw.id) : createId(),
+      category: String(raw?.category || DEFAULT_CATEGORIES[0]).trim() || DEFAULT_CATEGORIES[0],
+      name: String(raw?.name || '').trim(),
+      brand: String(raw?.brand || '').trim(),
+      spec: String(raw?.spec || '').trim(),
+      qty: Number.isFinite(qtyNum) && qtyNum >= 0 ? Math.floor(qtyNum) : 0,
+      status,
+      openedDate: status === 'opened' ? String(raw?.openedDate || '').trim() : '',
+      purchaseDate: String(raw?.purchaseDate || '').trim(),
+      expiry: String(raw?.expiry || '').trim(),
+      location: String(raw?.location || '').trim(),
+      minQty: Number.isFinite(minNum) && minNum >= 0 ? Math.floor(minNum) : 0,
+      note: String(raw?.note || '').trim(),
+      updated: raw?.updated ? String(raw.updated) : new Date().toISOString()
+    };
+  }
+
+  /**
+   * 同步 groupOrder：保留現有順序、移除已不存在的 key、將新商品 key 補在尾端
+   */
+  function syncGroupOrder() {
+    const existingKeys = [];
+    const keySet = new Set();
+    items.forEach(item => {
+      const k = makeGroupKey(item);
+      if (!keySet.has(k)) {
+        keySet.add(k);
+        existingKeys.push(k);
+      }
+    });
+
+    const cleaned = [];
+    const seen = new Set();
+    groupOrder.forEach(k => {
+      if (keySet.has(k) && !seen.has(k)) {
+        cleaned.push(k);
+        seen.add(k);
+      }
+    });
+    existingKeys.forEach(k => {
+      if (!seen.has(k)) {
+        cleaned.push(k);
+        seen.add(k);
+      }
+    });
+
+    groupOrder = cleaned;
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+
+      if (parsed && parsed.initialized === true && Array.isArray(parsed.items)) {
+        items = parsed.items.map(normalizeBatch);
+        categories = Array.isArray(parsed.categories) && parsed.categories.length
+          ? [...new Set(parsed.categories.map(c => String(c).trim()).filter(Boolean))]
+          : [...DEFAULT_CATEGORIES];
+
+        items.forEach(item => {
+          if (item.category && !categories.includes(item.category)) {
+            categories.push(item.category);
+          }
+        });
+
+        sortMode = VALID_SORT_MODES.includes(parsed.sortMode) ? parsed.sortMode : 'custom';
+        groupOrder = Array.isArray(parsed.groupOrder)
+          ? parsed.groupOrder.map(String)
+          : [];
+        syncGroupOrder();
+      } else {
+        categories = [...DEFAULT_CATEGORIES];
+        items = [];
+        sortMode = 'custom';
+        groupOrder = [];
+        saveData();
+      }
+    } catch (err) {
+      categories = [...DEFAULT_CATEGORIES];
+      items = [];
+      sortMode = 'custom';
+      groupOrder = [];
+    }
+  }
+
+  function saveData() {
+    try {
+      syncGroupOrder();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: 6,
+        initialized: true,
+        categories,
+        items,
+        sortMode,
+        groupOrder
+      }));
+    } catch (err) {
+      showToast('儲存失敗：瀏覽器本機儲存空間受限');
+    }
+  }
+
+  /* =========================================================
+     4. 日期與純有效期限狀態判斷（無 PAO 計算）
+     ========================================================= */
+  function getTodayDate() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+
+  function getTodayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function dateDiff(dateStr) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const target = new Date(y, m - 1, d);
+    target.setHours(0, 0, 0, 0);
+    if (isNaN(target.getTime())) return null;
+    return Math.round((target - getTodayDate()) / 86400000);
+  }
+
+  function getExpiryState(dateStr) {
+    const days = dateDiff(dateStr);
+    if (days === null) return { label: '未設定效期', cls: 'neutral', days: null };
+    if (days < 0) return { label: '已過期', cls: 'danger', days };
+    if (days <= 30) return { label: '30 天內到期', cls: 'danger', days };
+    if (days <= 90) return { label: '90 天內到期', cls: 'warn', days };
+    return { label: '效期正常', cls: '', days };
+  }
+
+  function isExpiringOrExpired(batch) {
+    const days = dateDiff(batch.expiry);
+    return days !== null && days <= 90;
+  }
+
+  /* =========================================================
+     5. 同款商品自動分組與多元排序演算法
+     ========================================================= */
+  function getProductGroups() {
+    const map = new Map();
+
+    items.forEach(batch => {
+      const key = makeGroupKey(batch);
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          category: batch.category,
+          name: batch.name,
+          brand: batch.brand,
+          spec: batch.spec,
+          minQty: Number(batch.minQty) || 0,
+          batches: []
+        });
+      }
+
+      const group = map.get(key);
+      group.batches.push(batch);
+      if (Number(batch.minQty) > group.minQty) {
+        group.minQty = Number(batch.minQty);
+      }
+    });
+
+    return [...map.values()].map(group => {
+      group.totalQty = group.batches.reduce((sum, b) => sum + Number(b.qty || 0), 0);
+      group.isLow = group.minQty > 0 && group.totalQty <= group.minQty;
+      group.batches.sort((a, b) => (a.expiry || '9999-99-99').localeCompare(b.expiry || '9999-99-99'));
+
+      // 預計算排序指標
+      const validExpiries = group.batches
+        .map(b => b.expiry)
+        .filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e))
+        .sort();
+      group.earliestExpiry = validExpiries.length ? validExpiries[0] : null;
+      group.latestExpiry = validExpiries.length ? validExpiries[validExpiries.length - 1] : null;
+      group.latestUpdated = group.batches.reduce(
+        (latest, b) => ((b.updated || '') > latest ? (b.updated || '') : latest),
+        ''
+      );
+      return group;
+    });
+  }
+
+  function sortProductGroups(groups) {
+    const orderMap = new Map(groupOrder.map((key, idx) => [key, idx]));
+
+    return [...groups].sort((a, b) => {
+      switch (sortMode) {
+        case 'expiryAsc': {
+          // 最快到期／已過期排最前，未設定效期放最後
+          const ea = a.earliestExpiry || '9999-99-99';
+          const eb = b.earliestExpiry || '9999-99-99';
+          if (ea !== eb) return ea.localeCompare(eb);
+          return a.name.localeCompare(b.name, 'zh-Hant');
+        }
+        case 'expiryDesc': {
+          // 效期最遠排最前，未設定效期放最後
+          if (a.latestExpiry && !b.latestExpiry) return -1;
+          if (!a.latestExpiry && b.latestExpiry) return 1;
+          if (a.latestExpiry && b.latestExpiry && a.latestExpiry !== b.latestExpiry) {
+            return b.latestExpiry.localeCompare(a.latestExpiry);
+          }
+          return a.name.localeCompare(b.name, 'zh-Hant');
+        }
+        case 'updatedDesc': {
+          if (a.latestUpdated !== b.latestUpdated) {
+            return b.latestUpdated.localeCompare(a.latestUpdated);
+          }
+          return a.name.localeCompare(b.name, 'zh-Hant');
+        }
+        case 'qtyAsc': {
+          if (a.totalQty !== b.totalQty) return a.totalQty - b.totalQty;
+          return a.name.localeCompare(b.name, 'zh-Hant');
+        }
+        case 'qtyDesc': {
+          if (a.totalQty !== b.totalQty) return b.totalQty - a.totalQty;
+          return a.name.localeCompare(b.name, 'zh-Hant');
+        }
+        case 'nameAsc': {
+          return a.name.localeCompare(b.name, 'zh-Hant');
+        }
+        case 'custom':
+        default: {
+          const ia = orderMap.has(a.key) ? orderMap.get(a.key) : Number.MAX_SAFE_INTEGER;
+          const ib = orderMap.has(b.key) ? orderMap.get(b.key) : Number.MAX_SAFE_INTEGER;
+          if (ia !== ib) return ia - ib;
+          return a.name.localeCompare(b.name, 'zh-Hant');
+        }
+      }
+    });
+  }
+
+  /* =========================================================
+     6. 畫面渲染：總覽頁、庫存頁、設定頁
+     ========================================================= */
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function statusPillHtml(status) {
+    return status === 'opened'
+      ? '<span class="pill opened">使用中</span>'
+      : '<span class="pill unopened">未開封</span>';
+  }
+
+  function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    const target = $(pageId);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('.navbtn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.page === pageId);
+    });
+
+    if (pageId !== 'inventory' && isReorderMode) {
+      isReorderMode = false;
+    }
+
+    if (pageId === 'home') renderHome();
+    if (pageId === 'inventory') renderInventory();
+    if (pageId === 'settings') renderCategoryManager();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function renderAll() {
+    renderHome();
+    if ($('inventory').classList.contains('active')) renderInventory();
+    if ($('settings').classList.contains('active')) renderCategoryManager();
+  }
+
+  function renderHome() {
+    const groups = getProductGroups();
+    const totalQty = items.reduce((sum, x) => sum + Number(x.qty || 0), 0);
+    const soonCount = items.filter(isExpiringOrExpired).length;
+    const lowCount = groups.filter(g => g.isLow).length;
+
+    $('statKinds').textContent = groups.length;
+    $('statQty').textContent = totalQty;
+    $('statSoon').textContent = soonCount;
+    $('statLow').textContent = lowCount;
+
+    const alertItems = items
+      .filter(x => isExpiringOrExpired(x) || Number(x.qty) === 0)
+      .sort((a, b) => (dateDiff(a.expiry) ?? 99999) - (dateDiff(b.expiry) ?? 99999));
+
+    if (!alertItems.length) {
+      $('alerts').innerHTML = '<div class="empty">目前沒有需要特別留意的存貨。</div>';
+    } else {
+      const visibleAlerts = showAllAlerts ? alertItems : alertItems.slice(0, ALERT_COLLAPSE_LIMIT);
+      const cardsHtml = visibleAlerts.map(x => {
+        const st = getExpiryState(x.expiry);
+        const zeroPill = Number(x.qty) === 0 ? '<span class="pill danger">庫存為 0</span>' : '';
+        return `
+          <div class="card clickable" data-jump-id="${esc(x.id)}">
+            <div class="pills">
+              ${statusPillHtml(x.status)}
+              <span class="pill ${st.cls}">${esc(st.label)}</span>
+              ${zeroPill}
+            </div>
+            <div class="itemtop">
+              <div style="min-width:0">
+                <div class="itemname">${esc(x.name)} ${x.brand ? `<span class="muted" style="font-weight:500">${esc(x.brand)}</span>` : ''}</div>
+                <div class="meta">
+                  ${esc(x.location || '未填位置')}・數量：${x.qty}
+                  ${x.expiry ? `・有效期限 ${esc(x.expiry)}` : ''}
+                </div>
+              </div>
+              <span class="muted" style="white-space:nowrap">查看 ›</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const toggleHtml = alertItems.length > ALERT_COLLAPSE_LIMIT
+        ? `<button type="button" class="toggle-btn" id="btnToggleAlerts">${
+            showAllAlerts
+              ? '收合清單 ▲'
+              : `顯示全部需要留意（共 ${alertItems.length} 筆） ▼`
+          }</button>`
+        : '';
+
+      $('alerts').innerHTML = cardsHtml + toggleHtml;
+    }
+
+    const recentItems = [...items]
+      .sort((a, b) => (b.updated || '').localeCompare(a.updated || ''))
+      .slice(0, 5);
+
+    $('recent').innerHTML = recentItems.length
+      ? recentItems.map(x => {
+          const metaText = [
+            x.status === 'opened' ? '使用中' : '未開封',
+            x.brand || '未填品牌',
+            x.spec,
+            x.location || '未填位置'
+          ].filter(Boolean).join('・');
+          return `
+            <div class="card clickable" data-edit-id="${esc(x.id)}">
+              <div class="itemtop">
+                <div style="min-width:0">
+                  <div class="itemname">${esc(x.name)}</div>
+                  <div class="meta">${esc(metaText)}</div>
+                </div>
+                <b style="white-space:nowrap">數量：${x.qty}</b>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<div class="empty">還沒有存貨紀錄。<br>到「庫存」新增第一筆用品吧！</div>';
+  }
+
+  function matchesStatusFilter(batch) {
+    if (activeStatus === 'all') return true;
+    if (activeStatus === 'opened') return batch.status === 'opened';
+    if (activeStatus === 'unopened') return batch.status === 'unopened';
+    if (activeStatus === 'expiring') return isExpiringOrExpired(batch);
+    return true;
+  }
+
+  function syncSortToolbarUI() {
+    $('sortSelect').value = sortMode;
+    const toggleBtn = $('btnToggleReorder');
+    if (isReorderMode) {
+      toggleBtn.textContent = '✓ 完成排序';
+      toggleBtn.classList.add('active');
+    } else {
+      toggleBtn.textContent = '↕ 調整順序';
+      toggleBtn.classList.remove('active');
+    }
+  }
+
+  function renderInventory() {
+    syncGroupOrder();
+    syncSortToolbarUI();
+
+    const allCats = ['全部', ...categories];
+    if (!allCats.includes(activeCategory)) activeCategory = '全部';
+
+    $('categoryFilters').innerHTML = allCats.map((cat, idx) => `
+      <button type="button" class="filter ${activeCategory === cat ? 'active' : ''}" data-cat-idx="${idx}">
+        ${esc(cat)}
+      </button>
+    `).join('');
+
+    $('statusFilters').innerHTML = STATUS_FILTERS.map(sf => `
+      <button type="button" class="subfilter ${activeStatus === sf.key ? 'active' : ''}" data-status-key="${sf.key}">
+        ${esc(sf.label)}
+      </button>
+    `).join('');
+
+    const q = $('search').value.trim().toLowerCase();
+    const filteredGroups = getProductGroups()
+      .map(g => ({ ...g, visibleBatches: g.batches.filter(matchesStatusFilter) }))
+      .filter(g => {
+        if (activeCategory !== '全部' && g.category !== activeCategory) return false;
+        if (!g.visibleBatches.length) return false;
+        if (!q) return true;
+        const text = [
+          g.name, g.brand, g.spec, g.category,
+          ...g.visibleBatches.map(b => `${b.location} ${b.note}`)
+        ].join(' ').toLowerCase();
+        return text.includes(q);
+      });
+
+    const groups = sortProductGroups(filteredGroups);
+    renderedGroupsCache = groups;
+
+    if (!groups.length) {
+      $('inventoryList').innerHTML = `
+        <div class="empty">
+          找不到符合條件的存貨。<br>
+          可以點擊右上角「＋ 新增存貨」或調整篩選條件。
+        </div>
+      `;
+      return;
+    }
+
+    $('inventoryList').innerHTML = groups.map((g, idx) => {
+      const metaText = [g.brand || '未填品牌', g.spec, g.category].filter(Boolean).join('・');
+      const isFirst = idx === 0;
+      const isLast = idx === groups.length - 1;
+      const reorderBarHtml = isReorderMode
+        ? `
+          <div class="reorder-bar">
+            <span class="reorder-pos">#${idx + 1}</span>
+            <div class="reorder-btns">
+              <button type="button" class="reorder-btn" data-move-group-idx="${idx}" data-dir="-1" ${isFirst ? 'disabled' : ''}>上移 ↑</button>
+              <button type="button" class="reorder-btn" data-move-group-idx="${idx}" data-dir="1" ${isLast ? 'disabled' : ''}>下移 ↓</button>
+            </div>
+          </div>
+        `
+        : '';
+
+      return `
+        <div class="card ${isReorderMode ? 'reordering' : ''}" data-group-key="${esc(g.key)}">
+          ${reorderBarHtml}
+          <div class="itemtop">
+            <div style="min-width:0">
+              <div class="itemname">${esc(g.name)}</div>
+              <div class="meta">${esc(metaText)}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <b style="font-size:16px">總計 ${g.totalQty}</b>
+              <div class="meta">
+                ${g.isLow ? '<span class="pill warn">低庫存</span>' : '總庫存'}
+              </div>
+            </div>
+          </div>
+
+          ${g.visibleBatches.map(renderBatchCard).join('')}
+
+          <button type="button" class="secondary smallbtn" style="width:100%;margin-top:12px" data-add-group-idx="${idx}">
+            ＋ 新增同款批次
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderBatchCard(b) {
+    const st = getExpiryState(b.expiry);
+    const dateLines = [];
+    if (b.status === 'opened' && b.openedDate) dateLines.push(`開封：${b.openedDate}`);
+    if (b.expiry) dateLines.push(`有效期限：${b.expiry}`);
+    if (b.purchaseDate) dateLines.push(`購入：${b.purchaseDate}`);
+
+    const canOpenUse = b.status === 'unopened' && Number(b.qty) > 0;
+
+    return `
+      <div class="batch" data-batch-id="${esc(b.id)}">
+        <div class="pills">
+          ${statusPillHtml(b.status)}
+          <span class="pill ${st.cls}">${esc(st.label)}</span>
+        </div>
+        <div class="batchrow">
+          <div class="batchinfo">
+            數量：<b>${b.qty}</b>・${esc(b.location || '未填位置')}<br>
+            ${dateLines.length ? `<span class="muted">${esc(dateLines.join('　'))}</span>` : '<span class="muted">未填日期資訊</span>'}
+            ${b.note ? `<div class="batchnote">📝 ${esc(b.note)}</div>` : ''}
+          </div>
+          <div class="qtyctrl">
+            <button type="button" aria-label="減少" data-qty-id="${esc(b.id)}" data-delta="-1">−</button>
+            <span class="qty">${b.qty}</span>
+            <button type="button" aria-label="增加" data-qty-id="${esc(b.id)}" data-delta="1">＋</button>
+          </div>
+        </div>
+        <div class="itemactions">
+          ${canOpenUse ? `<button type="button" class="softbtn smallbtn" data-open-id="${esc(b.id)}">開封使用</button>` : ''}
+          <button type="button" class="secondary smallbtn" data-edit-id="${esc(b.id)}">編輯批次</button>
+          <button type="button" class="secondary smallbtn" data-delete-id="${esc(b.id)}">刪除</button>
+        </div>
+      </div>
+    `;
+  }
+
+  /* =========================================================
+     7. 庫存頁面排序互動：切換排序、上下移動商品卡片
+     ========================================================= */
+  function toggleReorderMode() {
+    if (!isReorderMode) {
+      // 進入調整順序模式：自動切換為自訂順序
+      if (sortMode !== 'custom') {
+        // 若原本正在用其他排序瀏覽，直接以目前畫面順序作為自訂起始順序
+        syncGroupOrder();
+        const visibleKeys = renderedGroupsCache.map(g => g.key);
+        const visibleSet = new Set(visibleKeys);
+        const remaining = groupOrder.filter(k => !visibleSet.has(k));
+        groupOrder = [...visibleKeys, ...remaining];
+        sortMode = 'custom';
+        saveData();
+      }
+      isReorderMode = true;
+      renderInventory();
+      showToast('已進入調整順序模式，可點選卡片上方 ↑ ↓ 調整位置');
+    } else {
+      isReorderMode = false;
+      renderInventory();
+      showToast('已完成並儲存自訂順序');
+    }
+  }
+
+  function moveVisibleGroup(visibleIdx, dir) {
+    const targetIdx = visibleIdx + dir;
+    if (targetIdx < 0 || targetIdx >= renderedGroupsCache.length) return;
+
+    syncGroupOrder();
+    const keyA = renderedGroupsCache[visibleIdx].key;
+    const keyB = renderedGroupsCache[targetIdx].key;
+    const posA = groupOrder.indexOf(keyA);
+    const posB = groupOrder.indexOf(keyB);
+    if (posA < 0 || posB < 0) return;
+
+    // 交換兩個商品在 groupOrder 中的位置
+    [groupOrder[posA], groupOrder[posB]] = [groupOrder[posB], groupOrder[posA]];
+    sortMode = 'custom';
+    saveData();
+    renderInventory();
+
+    // 視覺微高亮剛移動的卡片，方便追蹤
+    requestAnimationFrame(() => {
+      const movedCard = [...document.querySelectorAll('#inventoryList [data-group-key]')]
+        .find(el => el.dataset.groupKey === keyA);
+      if (movedCard) {
+        movedCard.classList.add('highlight');
+        setTimeout(() => movedCard.classList.remove('highlight'), 700);
+      }
+    });
+  }
+
+  /* =========================================================
+     8. 批次操作：跳轉品項、加減數量、一鍵開封使用（拆批）、刪除
+     ========================================================= */
+  function jumpToItem(id) {
+    activeCategory = '全部';
+    activeStatus = 'all';
+    $('search').value = '';
+    isReorderMode = false;
+    showPage('inventory');
+
+    requestAnimationFrame(() => {
+      const batchEl = [...document.querySelectorAll('#inventoryList [data-batch-id]')]
+        .find(el => el.dataset.batchId === id);
+      const cardEl = batchEl ? batchEl.closest('.card') : null;
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        cardEl.classList.add('highlight');
+        setTimeout(() => cardEl.classList.remove('highlight'), 1800);
+      }
+    });
+  }
+
+  function adjustQuantity(id, delta) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    const nextQty = Number(item.qty) + delta;
+    if (nextQty < 0) return;
+    item.qty = nextQty;
+    item.updated = new Date().toISOString();
+    saveData();
+    renderAll();
+  }
+
+  function openUseBatchModal(id) {
+    const item = items.find(x => x.id === id);
+    if (!item || item.status !== 'unopened' || Number(item.qty) <= 0) return;
+
+    const todayStr = getTodayStr();
+    const qty = Number(item.qty);
+    const hasMultiple = qty > 1;
+
+    const splitOptionsHtml = hasMultiple
+      ? `
+        <div class="radio-group">
+          <label class="radio-option">
+            <input type="radio" name="openMode" value="split" checked>
+            <div>
+              <strong>只拆封 1 件（自動拆出新批次）</strong>
+              <span>原未開封批次剩餘 ${qty - 1}，自動建立一筆數量 1 的「使用中」批次。</span>
+            </div>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="openMode" value="all">
+            <div>
+              <strong>整批標記為使用中（共 ${qty}）</strong>
+              <span>直接將此批次全部轉換為「使用中」並記錄開封日期。</span>
+            </div>
+          </label>
+        </div>
+      `
+      : '';
+
+    openModal({
+      title: `開封使用：${item.name}`,
+      desc: hasMultiple
+        ? `目前此批次共有 ${qty}（未開封），請選擇開封日期與拆批方式：`
+        : '將此批次標記為「使用中」並記錄開封日期（有效期限維持不變）：',
+      bodyHtml: `
+        <div class="field">
+          <label for="modalOpenedDate">開封日期（選填）</label>
+          <div class="date-input-row">
+            <input id="modalOpenedDate" type="date" value="${todayStr}">
+            <button type="button" class="secondary smallbtn" id="btnModalFillToday">填今天</button>
+          </div>
+        </div>
+        ${splitOptionsHtml}
+      `,
+      onRender: () => {
+        const fillBtn = $('btnModalFillToday');
+        if (fillBtn) {
+          fillBtn.addEventListener('click', () => {
+            const input = $('modalOpenedDate');
+            if (input) input.value = getTodayStr();
+          });
+        }
+      },
+      actions: [
+        { text: '取消', cls: 'secondary' },
+        {
+          text: '確認開封',
+          cls: 'primary',
+          onClick: () => {
+            const openedDate = $('modalOpenedDate')?.value || '';
+            const mode = hasMultiple
+              ? (document.querySelector('input[name="openMode"]:checked')?.value || 'split')
+              : 'all';
+            const nowIso = new Date().toISOString();
+
+            if (mode === 'split' && qty > 1) {
+              item.qty = qty - 1;
+              item.updated = nowIso;
+
+              const openedBatch = normalizeBatch({
+                ...item,
+                id: createId(),
+                qty: 1,
+                status: 'opened',
+                openedDate,
+                updated: nowIso
+              });
+              items.push(openedBatch);
+              showToast('已拆封 1 件並建立使用中批次');
+            } else {
+              item.status = 'opened';
+              item.openedDate = openedDate;
+              item.updated = nowIso;
+              showToast(`已將「${item.name}」標記為使用中`);
+            }
+
+            saveData();
+            renderAll();
+          }
+        }
+      ]
+    });
+  }
+
+  function openDeleteBatchModal(id) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+
+    openModal({
+      title: '確定刪除這筆批次？',
+      desc: `將永久移除「${item.name}」（數量：${item.qty}），此操作無法復原。`,
+      actions: [
+        { text: '取消', cls: 'secondary' },
+        {
+          text: '確定刪除',
+          cls: 'dangerbtn',
+          onClick: () => {
+            items = items.filter(x => x.id !== id);
+            saveData();
+            renderAll();
+            showToast('已刪除該批次');
+          }
+        }
+      ]
+    });
+  }
+
+  /* =========================================================
+     9. 表單控制：新增／編輯批次
+     ========================================================= */
+  function renderCategorySelect(selected) {
+    $('category').innerHTML = categories
+      .map(c => `<option value="${esc(c)}">${esc(c)}</option>`)
+      .join('');
+    if (selected && categories.includes(selected)) {
+      $('category').value = selected;
+    }
+  }
+
+  function syncOpenedDateVisibility() {
+    const isOpened = $('status').value === 'opened';
+    $('openedDateField').classList.toggle('hidden', !isOpened);
+  }
+
+  function openBatchForm(prefill = null) {
+    $('stockForm').reset();
+    renderCategorySelect(prefill?.category || (activeCategory !== '全部' ? activeCategory : categories[0]));
+    $('editId').value = '';
+    $('qtyInput').value = 1;
+    $('minQty').value = 0;
+    $('status').value = 'unopened';
+    $('openedDate').value = '';
+    $('formTitle').textContent = '新增存貨批次';
+
+    if (prefill) {
+      $('name').value = prefill.name || '';
+      $('brand').value = prefill.brand || '';
+      $('spec').value = prefill.spec || '';
+      $('minQty').value = prefill.minQty ?? 0;
+    }
+
+    syncOpenedDateVisibility();
+    showPage('formpage');
+  }
+
+  function openEditForm(id) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+
+    $('stockForm').reset();
+    renderCategorySelect(item.category);
+    $('formTitle').textContent = '編輯存貨批次';
+    $('editId').value = item.id;
+    $('name').value = item.name;
+    $('brand').value = item.brand;
+    $('spec').value = item.spec;
+    $('qtyInput').value = item.qty;
+    $('status').value = item.status;
+    $('openedDate').value = item.openedDate;
+    $('purchaseDate').value = item.purchaseDate;
+    $('expiry').value = item.expiry;
+    $('location').value = item.location;
+    $('minQty').value = item.minQty;
+    $('note').value = item.note;
+
+    syncOpenedDateVisibility();
+    showPage('formpage');
+  }
+
+  function onFormSubmit(e) {
+    e.preventDefault();
+    const editId = $('editId').value;
+    const status = $('status').value === 'opened' ? 'opened' : 'unopened';
+    const record = normalizeBatch({
+      id: editId || createId(),
+      category: $('category').value,
+      name: $('name').value,
+      brand: $('brand').value,
+      spec: $('spec').value,
+      qty: $('qtyInput').value,
+      status,
+      openedDate: status === 'opened' ? $('openedDate').value : '',
+      purchaseDate: $('purchaseDate').value,
+      expiry: $('expiry').value,
+      location: $('location').value,
+      minQty: $('minQty').value,
+      note: $('note').value,
+      updated: new Date().toISOString()
+    });
+
+    if (!record.name) {
+      showToast('請填寫商品名稱');
+      return;
+    }
+
+    const idx = items.findIndex(x => x.id === record.id);
+    if (idx >= 0) {
+      items[idx] = record;
+      showToast('已更新存貨批次');
+    } else {
+      items.push(record);
+      showToast('已新增存貨批次');
+    }
+
+    saveData();
+    renderAll();
+    showPage('inventory');
+  }
+
+  /* =========================================================
+     10. 設定頁：分類管理（含 ↑ ↓ 上下排序）、JSON 備份與重設
+     ========================================================= */
+  function renderCategoryManager() {
+    const el = $('categoryManager');
+    if (!el) return;
+    el.innerHTML = categories.map((cat, idx) => {
+      const count = items.filter(x => x.category === cat).length;
+      const isFirst = idx === 0;
+      const isLast = idx === categories.length - 1;
+      return `
+        <div class="category-row">
+          <div class="category-header">
+            <span class="category-name">${esc(cat)}</span>
+            <span class="category-count">${count} 筆</span>
+          </div>
+          <div class="category-controls">
+            <div class="category-sort-group">
+              <button type="button" class="cat-move-btn" aria-label="上移分類" data-move-cat="${idx}" data-dir="-1" ${isFirst ? 'disabled' : ''}>↑</button>
+              <button type="button" class="cat-move-btn" aria-label="下移分類" data-move-cat="${idx}" data-dir="1" ${isLast ? 'disabled' : ''}>↓</button>
+            </div>
+            <div class="category-action-group">
+              <button type="button" class="secondary cat-edit-btn" data-rename-cat="${idx}">修改</button>
+              <button type="button" class="secondary cat-edit-btn" data-remove-cat="${idx}">刪除</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('') || '<div class="muted">尚無分類</div>';
+  }
+
+  function moveCategory(idx, dir) {
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= categories.length) return;
+    [categories[idx], categories[targetIdx]] = [categories[targetIdx], categories[idx]];
+    saveData();
+    renderCategoryManager();
+    renderCategorySelect();
+    if ($('inventory').classList.contains('active')) renderInventory();
+    showToast(`已調整「${categories[targetIdx]}」排序`);
+  }
+
+  function addCategory() {
+    const input = $('newCategory');
+    const name = input.value.trim();
+    if (!name) {
+      showToast('請輸入分類名稱');
+      return;
+    }
+    if (categories.includes(name)) {
+      showToast('這個分類已存在');
+      return;
+    }
+    categories.push(name);
+    input.value = '';
+    saveData();
+    renderCategoryManager();
+    renderCategorySelect();
+    showToast(`已新增分類「${name}」`);
+  }
+
+  function replaceCategoryInGroupOrder(oldCat, newCat) {
+    const oldPrefix = oldCat.toLowerCase() + '|';
+    const newPrefix = newCat.toLowerCase() + '|';
+    const nextOrder = [];
+    const seen = new Set();
+    groupOrder.forEach(k => {
+      const updatedKey = k.startsWith(oldPrefix) ? newPrefix + k.slice(oldPrefix.length) : k;
+      if (!seen.has(updatedKey)) {
+        seen.add(updatedKey);
+        nextOrder.push(updatedKey);
+      }
+    });
+    groupOrder = nextOrder;
+  }
+
+  function openRenameCategoryModal(idx) {
+    const oldName = categories[idx];
+    if (!oldName) return;
+
+    openModal({
+      title: '修改分類名稱',
+      desc: `修改「${oldName}」後，該分類下的所有存貨會同步更新。`,
+      bodyHtml: `<input id="modalRenameInput" type="text" maxlength="30" value="${esc(oldName)}" placeholder="輸入新的分類名稱">`,
+      actions: [
+        { text: '取消', cls: 'secondary' },
+        {
+          text: '儲存修改',
+          cls: 'primary',
+          onClick: () => {
+            const nextName = $('modalRenameInput').value.trim();
+            if (!nextName) {
+              showToast('分類名稱不可空白');
+              return false;
+            }
+            if (nextName !== oldName && categories.includes(nextName)) {
+              showToast('這個分類名稱已存在');
+              return false;
+            }
+            categories[idx] = nextName;
+            items.forEach(x => { if (x.category === oldName) x.category = nextName; });
+            replaceCategoryInGroupOrder(oldName, nextName);
+            if (activeCategory === oldName) activeCategory = nextName;
+            saveData();
+            renderCategoryManager();
+            renderCategorySelect();
+            renderAll();
+            showToast(`已更名為「${nextName}」`);
+            return true;
+          }
+        }
+      ]
+    });
+  }
+
+  function openRemoveCategoryModal(idx) {
+    const targetName = categories[idx];
+    if (!targetName) return;
+    if (categories.length <= 1) {
+      showToast('至少需要保留一個分類');
+      return;
+    }
+
+    const count = items.filter(x => x.category === targetName).length;
+    const otherCats = categories.filter(c => c !== targetName);
+
+    if (count > 0) {
+      const optionsHtml = otherCats
+        .map(c => `<option value="${esc(c)}">${esc(c)}</option>`)
+        .join('');
+      openModal({
+        title: `刪除分類「${targetName}」`,
+        desc: `此分類目前有 ${count} 筆存貨，請選擇要移轉到哪一個既有分類：`,
+        bodyHtml: `<select id="modalTransferSelect">${optionsHtml}</select>`,
+        actions: [
+          { text: '取消', cls: 'secondary' },
+          {
+            text: '移轉並刪除',
+            cls: 'dangerbtn',
+            onClick: () => {
+              const dest = $('modalTransferSelect').value;
+              items.forEach(x => { if (x.category === targetName) x.category = dest; });
+              replaceCategoryInGroupOrder(targetName, dest);
+              categories.splice(idx, 1);
+              if (activeCategory === targetName) activeCategory = '全部';
+              saveData();
+              renderCategoryManager();
+              renderCategorySelect();
+              renderAll();
+              showToast(`已刪除「${targetName}」並移轉至「${dest}」`);
+            }
+          }
+        ]
+      });
+    } else {
+      openModal({
+        title: `刪除分類「${targetName}」？`,
+        desc: '此分類下目前沒有存貨，刪除後可隨時重新新增。',
+        actions: [
+          { text: '取消', cls: 'secondary' },
+          {
+            text: '確定刪除',
+            cls: 'dangerbtn',
+            onClick: () => {
+              categories.splice(idx, 1);
+              if (activeCategory === targetName) activeCategory = '全部';
+              saveData();
+              renderCategoryManager();
+              renderCategorySelect();
+              renderAll();
+              showToast(`已刪除分類「${targetName}」`);
+            }
+          }
+        ]
+      });
+    }
+  }
+
+  function exportBackup() {
+    try {
+      syncGroupOrder();
+      const payload = {
+        app: APP_SIGNATURE,
+        version: 6,
+        exportedAt: new Date().toISOString(),
+        categories,
+        items,
+        sortMode,
+        groupOrder
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `居家與保養庫存備份_${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 JSON 備份檔');
+    } catch (err) {
+      showToast('匯出失敗，請稍後再試');
+    }
+  }
+
+  function handleImportBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        // 相容原版標準格式 { categories, items } 與含排序設定的新版格式
+        const isValid =
+          parsed &&
+          Array.isArray(parsed.items) &&
+          (!parsed.categories || Array.isArray(parsed.categories));
+
+        if (!isValid) {
+          showToast('檔案格式不符，請選擇標準 JSON 備份檔');
+          return;
+        }
+
+        const nextItems = parsed.items.map(normalizeBatch);
+        const rawCats = Array.isArray(parsed.categories) && parsed.categories.length
+          ? parsed.categories
+          : [...DEFAULT_CATEGORIES];
+        const nextCats = [...new Set(rawCats.map(c => String(c).trim()).filter(Boolean))];
+        nextItems.forEach(item => {
+          if (item.category && !nextCats.includes(item.category)) {
+            nextCats.push(item.category);
+          }
+        });
+
+        const nextSortMode = VALID_SORT_MODES.includes(parsed.sortMode) ? parsed.sortMode : 'custom';
+        const nextGroupOrder = Array.isArray(parsed.groupOrder)
+          ? parsed.groupOrder.map(String)
+          : [];
+
+        openModal({
+          title: `確定匯入 ${nextItems.length} 筆備份資料？`,
+          desc: '匯入將會取代目前裝置上的所有庫存資料、分類與排序設定。',
+          actions: [
+            { text: '取消', cls: 'secondary' },
+            {
+              text: '確定匯入',
+              cls: 'primary',
+              onClick: () => {
+                categories = nextCats.length ? nextCats : [...DEFAULT_CATEGORIES];
+                items = nextItems;
+                sortMode = nextSortMode;
+                groupOrder = nextGroupOrder;
+                isReorderMode = false;
+                activeCategory = '全部';
+                activeStatus = 'all';
+                showAllAlerts = false;
+                saveData();
+                renderCategoryManager();
+                renderCategorySelect();
+                renderAll();
+                showToast(`已成功匯入 ${items.length} 筆存貨`);
+              }
+            }
+          ]
+        });
+      } catch (err) {
+        showToast('無法解析 JSON 檔案，請確認檔案格式正確');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  function openClearAllModal() {
+    openModal({
+      title: '確定清空所有庫存資料？',
+      desc: '此操作無法復原，建議清空前先匯出 JSON 備份。',
+      actions: [
+        { text: '取消', cls: 'secondary' },
+        {
+          text: '確定清空',
+          cls: 'dangerbtn',
+          onClick: () => {
+            items = [];
+            groupOrder = [];
+            isReorderMode = false;
+            showAllAlerts = false;
+            saveData();
+            renderAll();
+            renderCategoryManager();
+            showToast('已清空所有存貨資料');
+          }
+        }
+      ]
+    });
+  }
+
+  /* =========================================================
+     11. 自訂 Modal 與底部 Toast 工具（無原生對話框）
+     ========================================================= */
+  function openModal({ title, desc, bodyHtml = '', actions = [], onRender = null }) {
+    $('modalTitle').textContent = title || '';
+    $('modalDesc').textContent = desc || '';
+    $('modalBody').innerHTML = bodyHtml;
+
+    const actionsEl = $('modalActions');
+    actionsEl.innerHTML = '';
+
+    actions.forEach(btn => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = btn.cls || 'secondary';
+      el.textContent = btn.text;
+      el.addEventListener('click', () => {
+        const result = btn.onClick ? btn.onClick() : true;
+        if (result !== false) closeModal();
+      });
+      actionsEl.appendChild(el);
+    });
+
+    $('modalBackdrop').classList.remove('hidden');
+    if (typeof onRender === 'function') onRender();
+  }
+
+  function closeModal() {
+    $('modalBackdrop').classList.add('hidden');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* =========================================================
+     12. 事件綁定與初始化啟動
+     ========================================================= */
+  function bindEvents() {
+    // 底部三頁籤導覽
+    document.querySelectorAll('.navbtn').forEach(btn => {
+      btn.addEventListener('click', () => showPage(btn.dataset.page));
+    });
+
+    // 總覽頁事件代理
+    $('btnGoInventory').addEventListener('click', () => showPage('inventory'));
+    $('home').addEventListener('click', e => {
+      if (e.target.closest('#btnToggleAlerts')) {
+        showAllAlerts = !showAllAlerts;
+        renderHome();
+        return;
+      }
+      const jumpCard = e.target.closest('[data-jump-id]');
+      if (jumpCard) {
+        jumpToItem(jumpCard.dataset.jumpId);
+        return;
+      }
+      const editCard = e.target.closest('[data-edit-id]');
+      if (editCard) openEditForm(editCard.dataset.editId);
+    });
+
+    // 庫存頁事件代理
+    $('btnAddStock').addEventListener('click', () => openBatchForm());
+    $('search').addEventListener('input', renderInventory);
+
+    $('categoryFilters').addEventListener('click', e => {
+      const btn = e.target.closest('[data-cat-idx]');
+      if (!btn) return;
+      const allCats = ['全部', ...categories];
+      const targetCat = allCats[Number(btn.dataset.catIdx)];
+      if (targetCat !== undefined) {
+        activeCategory = targetCat;
+        renderInventory();
+      }
+    });
+
+    $('statusFilters').addEventListener('click', e => {
+      const btn = e.target.closest('[data-status-key]');
+      if (!btn) return;
+      activeStatus = btn.dataset.statusKey;
+      renderInventory();
+    });
+
+    // 庫存排序下拉選單與「↕ 調整順序」按鈕
+    $('sortSelect').addEventListener('change', e => {
+      const nextMode = e.target.value;
+      if (!VALID_SORT_MODES.includes(nextMode)) return;
+      sortMode = nextMode;
+      if (sortMode !== 'custom' && isReorderMode) {
+        isReorderMode = false;
+      }
+      saveData();
+      renderInventory();
+    });
+
+    $('btnToggleReorder').addEventListener('click', toggleReorderMode);
+
+    $('inventoryList').addEventListener('click', e => {
+      const moveGroupBtn = e.target.closest('[data-move-group-idx]');
+      if (moveGroupBtn) {
+        if (!moveGroupBtn.disabled) {
+          moveVisibleGroup(Number(moveGroupBtn.dataset.moveGroupIdx), Number(moveGroupBtn.dataset.dir));
+        }
+        return;
+      }
+      const qtyBtn = e.target.closest('[data-qty-id]');
+      if (qtyBtn) {
+        adjustQuantity(qtyBtn.dataset.qtyId, Number(qtyBtn.dataset.delta));
+        return;
+      }
+      const openBtn = e.target.closest('[data-open-id]');
+      if (openBtn) {
+        openUseBatchModal(openBtn.dataset.openId);
+        return;
+      }
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) {
+        openEditForm(editBtn.dataset.editId);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-id]');
+      if (delBtn) {
+        openDeleteBatchModal(delBtn.dataset.deleteId);
+        return;
+      }
+      const addGroupBtn = e.target.closest('[data-add-group-idx]');
+      if (addGroupBtn) {
+        const g = renderedGroupsCache[Number(addGroupBtn.dataset.addGroupIdx)];
+        if (g) {
+          openBatchForm({
+            category: g.category,
+            name: g.name,
+            brand: g.brand,
+            spec: g.spec,
+            minQty: g.minQty
+          });
+        }
+      }
+    });
+
+    // 表單頁事件
+    $('stockForm').addEventListener('submit', onFormSubmit);
+    $('status').addEventListener('change', syncOpenedDateVisibility);
+    $('btnFillOpenedToday').addEventListener('click', () => {
+      $('openedDate').value = getTodayStr();
+    });
+    $('btnCancelTop').addEventListener('click', () => showPage('inventory'));
+    $('btnCancelBottom').addEventListener('click', () => showPage('inventory'));
+
+    // 設定頁事件
+    $('btnExport').addEventListener('click', exportBackup);
+    $('btnImportTrigger').addEventListener('click', () => $('importFile').click());
+    $('importFile').addEventListener('change', handleImportBackup);
+    $('btnAddCategory').addEventListener('click', addCategory);
+    $('newCategory').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCategory();
+      }
+    });
+
+    $('categoryManager').addEventListener('click', e => {
+      const moveCatBtn = e.target.closest('[data-move-cat]');
+      if (moveCatBtn) {
+        if (!moveCatBtn.disabled) {
+          moveCategory(Number(moveCatBtn.dataset.moveCat), Number(moveCatBtn.dataset.dir));
+        }
+        return;
+      }
+      const renameBtn = e.target.closest('[data-rename-cat]');
+      if (renameBtn) {
+        openRenameCategoryModal(Number(renameBtn.dataset.renameCat));
+        return;
+      }
+      const removeBtn = e.target.closest('[data-remove-cat]');
+      if (removeBtn) {
+        openRemoveCategoryModal(Number(removeBtn.dataset.removeCat));
+      }
+    });
+
+    $('btnClearAll').addEventListener('click', openClearAllModal);
+
+    $('modalBackdrop').addEventListener('click', e => {
+      if (e.target === $('modalBackdrop')) closeModal();
+    });
+  }
+
+  // 啟動應用程式
+  initPWA();
+  loadData();
+  bindEvents();
+  renderCategorySelect();
+  renderCategoryManager();
+  renderAll();
+})();
+</script>
+</body>
+</html>
