@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f2">
@@ -1105,43 +1108,6 @@
   let renderedGroupsCache = [];
 
   const $ = id => document.getElementById(id);
-
-  /* =========================================================
-     2. PWA 圖示與動態 Manifest（支援離線與 GitHub Pages）
-     ========================================================= */
-  function initPWA() {
-    try {
-      const svgMarkup =
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">' +
-          '<rect width="180" height="180" rx="40" fill="#376b50"/>' +
-          '<rect x="38" y="44" width="104" height="22" rx="9" fill="#e8f1e9"/>' +
-          '<rect x="46" y="72" width="88" height="66" rx="14" fill="#f5f6f2"/>' +
-          '<rect x="72" y="92" width="36" height="10" rx="5" fill="#376b50"/>' +
-        '</svg>';
-      const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
-
-      const appleIcon = $('appleTouchIcon');
-      if (appleIcon) appleIcon.href = svgDataUrl;
-
-      const manifestObj = {
-        name: '居家與保養庫存管理',
-        short_name: '居家庫存',
-        description: '家庭日用品與個人保養彩妝批次、效期與排序管理',
-        start_url: '.',
-        display: 'standalone',
-        background_color: '#f5f6f2',
-        theme_color: '#f5f6f2',
-        icons: [
-          { src: svgDataUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }
-        ]
-      };
-      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-      const manifestEl = $('pwaManifest');
-      if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
-    } catch (err) {
-      // 本機 file:// 模式下若不支援 manifest blob 則安全忽略
-    }
-  }
 
   /* =========================================================
      3. 資料結構正規化與本機儲存（LocalStorage）
